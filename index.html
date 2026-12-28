@@ -150,6 +150,15 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
 .inv-field input:focus,.inv-field select:focus{border-color:var(--cyan)}
 .inv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .inv-date-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.inv-date-grid .inv-field{margin-bottom:0}
+.inv-wheel{height:150px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;background:#091a31;border:1px solid #3a5275;border-radius:11px;padding:58px 0;scrollbar-width:none;position:relative}
+.inv-wheel::-webkit-scrollbar{display:none}.inv-wheel-option{height:34px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;color:#a9bdd9;font-size:14px}
+.inv-wheel-option.selected{color:#20d4d2;font-size:19px;font-weight:bold;background:#183553}
+.inv-wheel-wrap{position:relative}.inv-wheel-wrap:after{content:"";position:absolute;left:3px;right:3px;top:58px;height:34px;border-top:1px solid #20d4d255;border-bottom:1px solid #20d4d255;pointer-events:none}
+.inv-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.inv-tools .btn{font-size:11px;padding:10px 5px}
+.inv-export-panel{display:none;background:#0b1b31;border:1px solid #355477;border-radius:12px;padding:10px;margin-top:9px}.inv-export-panel.show{display:block}
+.inv-export-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.inv-export-grid label{font-size:10px;color:#b8c9e2;display:block;margin-bottom:4px}.inv-export-grid input,.inv-export-grid select{width:100%;height:38px;border-radius:9px;border:1px solid #3a5275;background:#0c1b32;color:white;padding:0 7px}
+.inv-row-actions{display:flex;gap:5px;flex-shrink:0}.inv-row-actions button{border:0;border-radius:8px;padding:8px 9px;color:white;font-weight:bold;font-size:10px}.inv-edit{background:#235b88}.inv-delete{background:#702a40}
+.app,.inventory-page,body{overscroll-behavior-y:none}
 .inv-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .inv-actions .btn{font-size:12px;min-height:43px}
 .inv-client{font-size:13px;color:var(--cyan);font-weight:bold;overflow-wrap:anywhere}
@@ -172,7 +181,7 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
   <h1 id="appTitle">ماسح الباركود</h1>
   <div class="subtitle" id="appSubtitle">إدارة الباركود والكميات بسهولة</div>
  </div></div>
- <button class="lang" id="langBtn" onclick="toggleLanguage()">EN</button>
+ <div style="display:flex;gap:6px;align-items:center"><button class="lang" id="refreshAppBtn" onclick="manualRefresh()">🔄 تحديث</button><button class="lang" id="langBtn" onclick="toggleLanguage()">EN</button></div>
 </header>
 
 <div class="stats">
@@ -195,6 +204,7 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
   <strong id="detectedCode">---</strong>
  </div>
  <button class="btn capture-btn" id="captureBtn" type="button">📷 افتح الكاميرا</button>
+ <div class="zoom-controls" id="zoomControls" style="display:none;gap:8px;margin-top:7px"><button class="btn secondary" style="width:52px" onclick="adjustCameraZoom(-1)">−</button><input id="cameraZoom" type="range" min="1" max="1" step="0.1" value="1" style="flex:1;min-width:0" oninput="setCameraZoom(this.value)"><button class="btn secondary" style="width:52px" onclick="adjustCameraZoom(1)">＋</button></div>
  <button class="btn secondary flash-btn" id="flashBtn" type="button" style="display:none" onclick="toggleFlash()">🔦 تشغيل الفلاش</button>
  <p class="camera-note" id="cameraNote">افتح الكاميرا، ثم اضغط باستمرار على الزر أثناء توجيهها للباركود. ارفع إصبعك لإيقاف الالتقاط.</p>
 </section>
@@ -263,24 +273,27 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
   <div class="inv-title">بيانات الجرد</div>
   <div class="inv-client" id="inventoryClientName"></div>
   <div class="inv-history-meta" id="inventoryCreatedAt"></div>
-  <div class="inv-field" style="margin-top:12px"><label for="inventoryProductName">اسم الصنف *</label><input id="inventoryProductName" type="text" placeholder="اكتب اسم الصنف" autocomplete="off"></div>
+  <div class="inv-field" style="margin-top:12px"><label for="inventoryProductName">اسم الصنف *</label><input id="inventoryProductName" type="text" list="inventoryProductOptions" placeholder="اختر أو اكتب اسم الصنف" autocomplete="off"><datalist id="inventoryProductOptions"></datalist></div>
+  <div class="inv-tools"><button class="btn secondary" onclick="$('inventoryNamesFile').click()">📥 استيراد أسماء الأصناف Excel</button><button class="btn secondary" onclick="showInventoryExportPanel()">📤 تصدير الجردات</button></div><input id="inventoryNamesFile" type="file" accept=".xlsx,.xls,.csv" style="display:none">
   <div class="inv-field"><label for="inventoryBarcode">الباركود (اختياري)</label><input id="inventoryBarcode" type="text" inputmode="numeric" placeholder="امسح أو اكتب الباركود" autocomplete="off"></div>
   <div class="inv-grid">
    <div class="inv-field"><label for="inventoryUnit">نوع الوحدة</label><select id="inventoryUnit"><option value="كرتونة">كرتونة</option><option value="قطعة">قطعة</option><option value="علبة">علبة</option></select></div>
    <div class="inv-field"><label for="inventoryQty">الكمية</label><input id="inventoryQty" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
   </div>
-  <div class="inv-field"><label>تاريخ الصلاحية</label><div class="inv-date-grid"><div class="inv-field"><label for="expiryDay">اليوم</label><select id="expiryDay" aria-label="اليوم"></select></div><div class="inv-field"><label for="expiryMonth">الشهر</label><select id="expiryMonth" aria-label="الشهر" onchange="updateExpiryDays()"></select></div><div class="inv-field"><label for="expiryYear">السنة</label><select id="expiryYear" aria-label="السنة" onchange="updateExpiryDays()"></select></div></div></div>
+  <div class="inv-field"><label>تاريخ الصلاحية</label><div class="inv-date-grid"><div><label>اليوم</label><div class="inv-wheel-wrap"><div class="inv-wheel" id="expiryDayWheel"></div></div></div><div><label>الشهر</label><div class="inv-wheel-wrap"><div class="inv-wheel" id="expiryMonthWheel"></div></div></div><div><label>السنة</label><div class="inv-wheel-wrap"><div class="inv-wheel" id="expiryYearWheel"></div></div></div></div></div>
   <button class="btn green" id="addInventoryItemBtn" onclick="addInventoryItem()">＋ إضافة الصنف للجرد</button>
   <div class="inv-title" style="margin-top:14px">الأصناف المسجلة <span class="list-badge" id="inventoryItemCount">0</span></div>
   <div id="inventoryItemsList"><div class="inv-empty">لم تتم إضافة أصناف بعد</div></div>
   <div class="inv-actions">
-   <button class="btn" onclick="exportCurrentInventory()">📊 تصدير Excel</button>
-   <button class="btn red" onclick="finishCurrentInventory()">إنهاء وحفظ الجرد</button>
+   <button class="btn" onclick="exportCurrentInventory()">📊 تصدير هذا الجرد</button>
+   <button class="btn secondary" id="inventoryEditBtn" style="display:none" onclick="enableInventoryEdit()">✏️ تعديل الجرد</button><button class="btn red" id="inventoryFinishBtn" onclick="finishCurrentInventory()">إنهاء وحفظ الجرد</button>
   </div>
+  
  </div>
  <div class="inv-card" id="inventoryHistoryCard">
-  <div class="inv-title">📚 الجردات السابقة</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div class="inv-title">📚 الجردات السابقة</div><button class="btn secondary" style="width:auto;font-size:11px;padding:8px 10px" onclick="showInventoryExportPanel()">📤 تصدير الجردات</button></div>
   <div id="inventoryHistoryList"><div class="inv-empty">لا توجد جردات محفوظة حتى الآن</div></div>
+  <div class="inv-export-panel" id="inventoryExportPanel"><div class="inv-title">تصدير الجردات</div><div class="inv-field"><label for="inventoryExportClient">العملاء</label><select id="inventoryExportClient"><option value="*">كل العملاء</option></select></div><div class="inv-export-grid"><div><label for="inventoryExportFrom">من تاريخ</label><input type="date" id="inventoryExportFrom"></div><div><label for="inventoryExportTo">إلى تاريخ</label><input type="date" id="inventoryExportTo"></div></div><button class="btn green" style="margin-top:9px" onclick="exportInventoriesSelection()">تصدير Excel</button></div>
  </div>
 </section>
 
@@ -352,6 +365,7 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
  </div>
 </div>
 
+<div class="dialog-overlay" id="inventoryConfirmDialog"><div class="dialog-box" role="dialog" aria-modal="true"><div class="dialog-icon warning">!</div><div class="dialog-title" id="inventoryConfirmTitle">تأكيد العملية</div><div class="dialog-message" id="inventoryConfirmMessage"></div><div class="dialog-actions"><button class="dialog-cancel" onclick="resolveInventoryConfirm(false)">إلغاء</button><button class="dialog-confirm" onclick="resolveInventoryConfirm(true)">تأكيد</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -377,6 +391,12 @@ const INVENTORIES_KEY="shelfPricesInventoriesV1";
 let inventories=[];
 let activeInventoryId=null;
 let viewingInventoryId=null;
+let editingInventoryItemIndex=null;
+let inventoryConfirmResolver=null;
+let expiryWheelValues={day:1,month:1,year:new Date().getFullYear()};
+const INVENTORY_PRODUCTS_KEY="shelfPricesInventoryProductsV1";
+let inventoryProductNames=[];
+let cameraZoomMin=1,cameraZoomMax=1,cameraZoomStep=0.1,cameraZoomCurrent=1;
 
 /* قاعدة الأصناف المستقلة */
 const PRODUCT_DB_NAME="ShelfPricesProductsDB";
@@ -1442,6 +1462,9 @@ async function startScanner(){
   videoTrack=stream.getVideoTracks()[0]||null;
   torchSupported=false;
   torchOn=false;
+  cameraZoomMin=1;cameraZoomMax=1;cameraZoomStep=0.1;cameraZoomCurrent=1;
+  try{const caps=videoTrack&&videoTrack.getCapabilities?videoTrack.getCapabilities():{};if(caps&&caps.zoom){cameraZoomMin=Number(caps.zoom.min)||1;cameraZoomMax=Number(caps.zoom.max)||1;cameraZoomStep=Number(caps.zoom.step)||0.1;const settings=videoTrack.getSettings?videoTrack.getSettings():{};cameraZoomCurrent=Number(settings.zoom)||cameraZoomMin}}catch(e){}
+  updateCameraZoomUI();
 
   if(
    videoTrack&&
@@ -1467,6 +1490,7 @@ async function startScanner(){
   captureRequested=false;
   captureBusy=false;
   scanActive=true;
+  updateCameraZoomUI();
 
   updateScannerDisplay();
   updateFlashDisplay();
@@ -1675,162 +1699,64 @@ async function initializeApp(){
 }
 
 
+function manualRefresh(){
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.update)r.update().finally(()=>location.reload());else location.reload()}).catch(()=>location.reload())}else location.reload()}catch(e){location.reload()}
+}
+let pullStartY=0;
+window.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});
+window.addEventListener("touchmove",e=>{if(window.scrollY<=0&&e.touches&&e.touches.length===1&&e.touches[0].clientY>pullStartY+8)e.preventDefault()},{passive:false});
+function updateCameraZoomUI(){
+ const box=$("zoomControls"),range=$("cameraZoom");
+ if(!scanActive||cameraZoomMax<=cameraZoomMin){box.style.display="none";return}
+ box.style.display="flex";range.min=String(cameraZoomMin);range.max=String(cameraZoomMax);range.step=String(cameraZoomStep);range.value=String(cameraZoomCurrent);
+}
+async function setCameraZoom(value){
+ if(!videoTrack||typeof videoTrack.applyConstraints!=="function")return;
+ const zoom=Math.max(cameraZoomMin,Math.min(cameraZoomMax,Number(value)||cameraZoomMin));
+ try{await videoTrack.applyConstraints({advanced:[{zoom}]});cameraZoomCurrent=zoom;$("cameraZoom").value=String(zoom)}catch(e){notify("الكاميرا لا تدعم مستوى التكبير المطلوب")}
+}
+function adjustCameraZoom(direction){const next=Math.max(cameraZoomMin,Math.min(cameraZoomMax,cameraZoomCurrent+direction*cameraZoomStep));setCameraZoom(next)}
+
 /* ==================== قسم الجرد المستقل ==================== */
 function loadInventories(){
- try{
-  const data=JSON.parse(localStorage.getItem(INVENTORIES_KEY)||"[]");
-  inventories=Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&typeof x.client==="string"&&Array.isArray(x.items)):[];
- }catch(e){inventories=[]}
+ try{const data=JSON.parse(localStorage.getItem(INVENTORIES_KEY)||"[]");inventories=Array.isArray(data)?data.filter(x=>x&&typeof x.id==="string"&&typeof x.client==="string"&&Array.isArray(x.items)):[]}catch(e){inventories=[]}
+ try{const names=JSON.parse(localStorage.getItem(INVENTORY_PRODUCTS_KEY)||"[]");inventoryProductNames=Array.isArray(names)?[...new Set(names.map(x=>String(x).trim()).filter(Boolean))]:[]}catch(e){inventoryProductNames=[]}
+ renderInventoryProductOptions();
 }
-function saveInventories(){
- try{localStorage.setItem(INVENTORIES_KEY,JSON.stringify(inventories));return true}
- catch(e){notify(lang==="ar"?"تعذر حفظ بيانات الجرد على الجهاز":"Could not save inventory data");return false}
-}
-function openInventoryPage(){
- stopScanner();
- document.querySelector(".app").style.display="none";
- $("inventoryPage").classList.add("show");
- loadInventories();
- setupExpirySelectors();
- activeInventoryId=null;
- viewingInventoryId=null;
- showInventoryStart();
- renderInventoryHistory();
- window.scrollTo(0,0);
-}
-function closeInventoryPage(){
- $("inventoryPage").classList.remove("show");
- document.querySelector(".app").style.display="flex";
- window.scrollTo(0,0);
-}
-function showInventoryStart(){
- activeInventoryId=null;viewingInventoryId=null;
- $("inventoryStartCard").style.display="block";
- $("inventoryWorkCard").style.display="none";
- $("inventoryClient").value="";
-}
-function startNewInventory(){
- const client=$("inventoryClient").value.trim();
- if(!client){notify(lang==="ar"?"اكتب اسم العميل أولًا":"Enter the customer name first");$("inventoryClient").focus();return}
- const inv={id:"inv_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),client,createdAt:new Date().toISOString(),closedAt:null,items:[]};
- inventories.unshift(inv);
- if(!saveInventories())return;
- activeInventoryId=inv.id;
- viewingInventoryId=inv.id;
- showInventory(inv.id);
- renderInventoryHistory();
-}
-function showInventory(id){
- const inv=inventories.find(x=>x.id===id);
- if(!inv)return;
- viewingInventoryId=id;
- activeInventoryId=inv.closedAt?null:id;
- $("inventoryStartCard").style.display="none";
- $("inventoryWorkCard").style.display="block";
- $("inventoryClientName").textContent=inv.client+(inv.closedAt?" — جرد منتهٍ":" — جرد مفتوح");
- $("inventoryCreatedAt").textContent="تاريخ الجرد: "+formatInventoryDate(inv.createdAt)+(inv.closedAt?" | انتهى: "+formatInventoryDate(inv.closedAt):"");
- const editable=!inv.closedAt;
- ["inventoryProductName","inventoryBarcode","inventoryUnit","inventoryQty","expiryDay","expiryMonth","expiryYear","addInventoryItemBtn"].forEach(id=>$(id).disabled=!editable);
- const finish=$("inventoryWorkCard").querySelector('.inv-actions button.red');
- finish.style.display=editable?"block":"none";
- renderInventoryItems(inv);
-}
-function formatInventoryDate(value){
- const d=new Date(value);
- if(Number.isNaN(d.getTime()))return "";
- return d.toLocaleString(lang==="ar"?"ar-EG":"en-GB",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
-}
-function setupExpirySelectors(){
- const day=$("expiryDay"),month=$("expiryMonth"),year=$("expiryYear");
- day.innerHTML="";month.innerHTML="";year.innerHTML="";
- for(let m=1;m<=12;m++){const o=document.createElement("option");o.value=m;o.textContent=String(m).padStart(2,"0");month.append(o)}
- const current=new Date().getFullYear();
- for(let y=current;y<=current+25;y++){const o=document.createElement("option");o.value=y;o.textContent=y;year.append(o)}
- const today=new Date();month.value=today.getMonth()+1;year.value=current;
- updateExpiryDays();day.value=today.getDate();
-}
-function updateExpiryDays(){
- const day=$("expiryDay"),month=Number($("expiryMonth").value),year=Number($("expiryYear").value);
- const previous=Number(day.value)||1;
- const count=new Date(year,month,0).getDate();
- day.innerHTML="";
- for(let d=1;d<=count;d++){const o=document.createElement("option");o.value=d;o.textContent=String(d).padStart(2,"0");day.append(o)}
- day.value=Math.min(previous,count);
-}
-function selectedExpiryDate(){
- const d=Number($("expiryDay").value),m=Number($("expiryMonth").value),y=Number($("expiryYear").value);
- const date=new Date(y,m-1,d);
- if(date.getFullYear()!==y||date.getMonth()!==m-1||date.getDate()!==d)return null;
- return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
-}
-function addInventoryItem(){
- const inv=inventories.find(x=>x.id===activeInventoryId);
- if(!inv||inv.closedAt)return;
- const name=$("inventoryProductName").value.trim();
- const code=$("inventoryBarcode").value.trim();
- const unit=$("inventoryUnit").value;
- const qty=Number($("inventoryQty").value);
- const expiry=selectedExpiryDate();
- if(!name){notify(lang==="ar"?"اكتب اسم الصنف":"Enter product name");$("inventoryProductName").focus();return}
- if(!Number.isSafeInteger(qty)||qty<1){notify(lang==="ar"?"أدخل كمية صحيحة":"Enter a valid quantity");return}
- if(!expiry){notify(lang==="ar"?"تاريخ الصلاحية غير صحيح":"Invalid expiry date");return}
- inv.items.push({name,code,unit,qty,expiry});
- if(!saveInventories())return;
- $("inventoryProductName").value="";$("inventoryBarcode").value="";$("inventoryQty").value="1";
- renderInventoryItems(inv);
- notify(lang==="ar"?"تمت إضافة الصنف للجرد":"Item added to inventory");
-}
-function renderInventoryItems(inv){
- const list=$("inventoryItemsList");list.innerHTML="";
- $("inventoryItemCount").textContent=inv.items.length;
- if(!inv.items.length){list.innerHTML='<div class="inv-empty">لا توجد أصناف مسجلة في هذا الجرد</div>';return}
- inv.items.forEach((item,index)=>{
-  const row=document.createElement("div");row.className="inv-item";
-  const main=document.createElement("div");main.className="inv-item-main";
-  const name=document.createElement("div");name.className="inv-item-name";name.textContent=item.name;main.append(name);
-  const meta=document.createElement("div");meta.className="inv-item-meta";
-  meta.textContent=(item.code?"باركود: "+item.code+" | ":"")+"الكمية: "+item.qty+" "+item.unit+" | الصلاحية: "+item.expiry;main.append(meta);row.append(main);
-  if(!inv.closedAt){const del=document.createElement("button");del.className="inv-item-delete";del.textContent="حذف";del.onclick=()=>deleteInventoryItem(inv.id,index);row.append(del)}
-  list.append(row);
- });
-}
-function deleteInventoryItem(id,index){
- const inv=inventories.find(x=>x.id===id);if(!inv||inv.closedAt)return;
- inv.items.splice(index,1);if(saveInventories())renderInventoryItems(inv);
-}
-function finishCurrentInventory(){
- const inv=inventories.find(x=>x.id===activeInventoryId);if(!inv)return;
- if(!inv.items.length){notify(lang==="ar"?"أضف صنفًا واحدًا على الأقل قبل إنهاء الجرد":"Add at least one item before finishing");return}
- inv.closedAt=new Date().toISOString();
- if(!saveInventories())return;
- activeInventoryId=null;showInventory(inv.id);renderInventoryHistory();
- notify(lang==="ar"?"تم إنهاء الجرد وحفظه":"Inventory saved and closed");
-}
-function renderInventoryHistory(){
- const list=$("inventoryHistoryList");if(!list)return;list.innerHTML="";
- if(!inventories.length){list.innerHTML='<div class="inv-empty">لا توجد جردات محفوظة حتى الآن</div>';return}
- inventories.forEach(inv=>{
-  const row=document.createElement("div");row.className="inv-history-row";
-  const info=document.createElement("div");info.className="inv-history-info";
-  const name=document.createElement("div");name.className="inv-history-name";name.textContent=inv.client;info.append(name);
-  const meta=document.createElement("div");meta.className="inv-history-meta";meta.textContent=formatInventoryDate(inv.createdAt)+" | "+inv.items.length+" صنف";info.append(meta);
-  const status=document.createElement("span");status.className="inv-status";status.textContent=inv.closedAt?"منتهٍ":"مفتوح";info.append(status);
-  const open=document.createElement("button");open.className="btn secondary";open.textContent="عرض";open.onclick=()=>showInventory(inv.id);
-  row.append(info,open);list.append(row);
- });
-}
-function exportCurrentInventory(){
- const inv=inventories.find(x=>x.id===viewingInventoryId);if(!inv||!inv.items.length){notify(t("noData"));return}
- const headers=["اسم العميل","اسم الصنف","الباركود","الوحدة","الكمية","تاريخ الصلاحية"];
- const rows=inv.items.map(x=>[inv.client,x.name,x.code||"",x.unit,String(x.qty),x.expiry]);
- const head=headers.map(x=>"<th>"+escapeHTML(x)+"</th>").join("");
- const body=rows.map(row=>"<tr>"+row.map((v,i)=>"<td"+(i===2?' dir="ltr"':'')+">"+escapeHTML(v)+"</td>").join("")+"</tr>").join("");
- const html='<!doctype html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,Tahoma,sans-serif}table{border-collapse:collapse;direction:rtl}th,td{border:1px solid #000;padding:9px 12px;font-size:12pt}th{font-weight:bold;text-align:center}td{vertical-align:middle}</style></head><body><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></body></html>';
- const blob=new Blob(["\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"});
- downloadExcelBlob(blob,"Inventory-"+safeFileName(inv.client)+".xls");
- notify(t("exported"));
-}
+function saveInventories(){try{localStorage.setItem(INVENTORIES_KEY,JSON.stringify(inventories));return true}catch(e){notify("تعذر حفظ بيانات الجرد على الجهاز");return false}}
+function saveInventoryProductNames(){try{localStorage.setItem(INVENTORY_PRODUCTS_KEY,JSON.stringify(inventoryProductNames));renderInventoryProductOptions();return true}catch(e){notify("تعذر حفظ قائمة الأصناف");return false}}
+function renderInventoryProductOptions(){const dl=$("inventoryProductOptions");if(!dl)return;dl.innerHTML="";inventoryProductNames.forEach(name=>{const o=document.createElement("option");o.value=name;dl.append(o)})}
+function rememberInventoryProduct(name){const clean=String(name||"").trim();if(clean&&!inventoryProductNames.some(x=>x.toLowerCase()===clean.toLowerCase())){inventoryProductNames.push(clean);saveInventoryProductNames()}}
+function openInventoryPage(){stopScanner();document.querySelector(".app").style.display="none";$("inventoryPage").classList.add("show");loadInventories();setupExpirySelectors();activeInventoryId=null;viewingInventoryId=null;showInventoryStart();renderInventoryHistory();window.scrollTo(0,0)}
+function closeInventoryPage(){$("inventoryPage").classList.remove("show");document.querySelector(".app").style.display="flex";window.scrollTo(0,0)}
+function showInventoryStart(){activeInventoryId=null;viewingInventoryId=null;editingInventoryItemIndex=null;$("inventoryStartCard").style.display="block";$("inventoryWorkCard").style.display="none";$("inventoryClient").value="";$("inventoryExportPanel").classList.remove("show")}
+function startNewInventory(){const client=$("inventoryClient").value.trim();if(!client){notify("اكتب اسم العميل أولًا");$("inventoryClient").focus();return}const inv={id:"inv_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),client,createdAt:new Date().toISOString(),closedAt:null,items:[]};inventories.unshift(inv);if(!saveInventories())return;activeInventoryId=inv.id;viewingInventoryId=inv.id;showInventory(inv.id);renderInventoryHistory()}
+function showInventory(id){const inv=inventories.find(x=>x.id===id);if(!inv)return;viewingInventoryId=id;activeInventoryId=inv.closedAt?null:id;editingInventoryItemIndex=null;$("inventoryStartCard").style.display="none";$("inventoryWorkCard").style.display="block";$("inventoryClientName").textContent=inv.client+(inv.closedAt?" — جرد منتهٍ":" — جرد مفتوح");$("inventoryCreatedAt").textContent="تاريخ الجرد: "+formatInventoryDate(inv.createdAt)+(inv.closedAt?" | آخر تعديل: "+formatInventoryDate(inv.updatedAt||inv.closedAt):"");setInventoryEditState(!inv.closedAt);$("inventoryExportPanel").classList.remove("show");renderInventoryItems(inv)}
+function setInventoryEditState(editable){$("inventoryEditBtn").style.display=(inventories.find(x=>x.id===viewingInventoryId)?.closedAt&&!editable)?"block":"none";["inventoryProductName","inventoryBarcode","inventoryUnit","inventoryQty","addInventoryItemBtn","inventoryNamesFile"].forEach(id=>$(id).disabled=!editable);["expiryDayWheel","expiryMonthWheel","expiryYearWheel"].forEach(id=>$(id).style.pointerEvents=editable?"auto":"none");$("inventoryFinishBtn").style.display=editable?"block":"none";$("inventoryFinishBtn").textContent=(inventories.find(x=>x.id===viewingInventoryId)?.closedAt?"حفظ التعديلات":"إنهاء وحفظ الجرد")}
+function enableInventoryEdit(){const inv=inventories.find(x=>x.id===viewingInventoryId);if(!inv)return;activeInventoryId=inv.id;setInventoryEditState(true);renderInventoryItems(inv);notify("وضع التعديل مفعل — احفظ التغييرات عند الانتهاء")}
+function formatInventoryDate(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return "";return d.toLocaleString("ar-EG",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}
+function buildWheel(id,values,selected){const el=$(id);el.innerHTML="";values.forEach(value=>{const o=document.createElement("div");o.className="inv-wheel-option";o.textContent=String(value).padStart(2,"0");o.dataset.value=String(value);el.append(o)});const idx=values.indexOf(selected);el.scrollTop=Math.max(0,idx)*34;updateWheelHighlight(el)}
+function updateWheelHighlight(el){const idx=Math.round(el.scrollTop/34);[...el.children].forEach((o,i)=>o.classList.toggle("selected",i===idx))}
+function wheelValue(id){const el=$(id);const idx=Math.max(0,Math.min(el.children.length-1,Math.round(el.scrollTop/34)));return Number(el.children[idx]?.dataset.value||1)}
+function setupExpirySelectors(){const now=new Date();expiryWheelValues={day:now.getDate(),month:now.getMonth()+1,year:now.getFullYear()};renderExpiryWheels()}
+function renderExpiryWheels(){const year=expiryWheelValues.year,month=expiryWheelValues.month,maxDay=new Date(year,month,0).getDate();expiryWheelValues.day=Math.min(expiryWheelValues.day,maxDay);buildWheel("expiryDayWheel",Array.from({length:maxDay},(_,i)=>i+1),expiryWheelValues.day);buildWheel("expiryMonthWheel",Array.from({length:12},(_,i)=>i+1),month);buildWheel("expiryYearWheel",Array.from({length:Math.max(31,new Date().getFullYear()+31-year)},(_,i)=>Math.min(new Date().getFullYear(),year)+i),year)}
+["expiryDayWheel","expiryMonthWheel","expiryYearWheel"].forEach(id=>{document.addEventListener("DOMContentLoaded",()=>{});const el=$(id);if(el)el.addEventListener("scroll",()=>{updateWheelHighlight(el);clearTimeout(el._wheelTimer);el._wheelTimer=setTimeout(()=>{const v=wheelValue(id);if(id==="expiryDayWheel")expiryWheelValues.day=v;if(id==="expiryMonthWheel"&&v!==expiryWheelValues.month){expiryWheelValues.month=v;renderExpiryWheels()}if(id==="expiryYearWheel"&&v!==expiryWheelValues.year){expiryWheelValues.year=v;renderExpiryWheels()}},90)},{passive:true})})
+function selectedExpiryDate(){const day=wheelValue("expiryDayWheel"),month=wheelValue("expiryMonthWheel"),year=wheelValue("expiryYearWheel");expiryWheelValues={day,month,year};const d=new Date(year,month-1,day);if(d.getFullYear()!==year||d.getMonth()!==month-1||d.getDate()!==day)return null;return year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0")}
+function addInventoryItem(){const inv=inventories.find(x=>x.id===activeInventoryId);if(!inv)return;const name=$("inventoryProductName").value.trim(),code=$("inventoryBarcode").value.trim(),unit=$("inventoryUnit").value,qty=Number($("inventoryQty").value),expiry=selectedExpiryDate();if(!name){notify("اكتب اسم الصنف");$("inventoryProductName").focus();return}if(!Number.isSafeInteger(qty)||qty<1){notify("أدخل كمية صحيحة");return}if(!expiry){notify("تاريخ الصلاحية غير صحيح");return}const item={name,code,unit,qty,expiry};if(editingInventoryItemIndex!==null){inv.items[editingInventoryItemIndex]=item;editingInventoryItemIndex=null;$("addInventoryItemBtn").textContent="＋ إضافة الصنف للجرد"}else inv.items.push(item);rememberInventoryProduct(name);inv.updatedAt=new Date().toISOString();if(!saveInventories())return;$("inventoryProductName").value="";$("inventoryBarcode").value="";$("inventoryQty").value="1";renderInventoryItems(inv);setInventoryEditState(true);notify("تم حفظ بيانات الصنف")}
+function renderInventoryItems(inv){const list=$("inventoryItemsList");list.innerHTML="";$("inventoryItemCount").textContent=inv.items.length;if(!inv.items.length){list.innerHTML='<div class="inv-empty">لا توجد أصناف مسجلة في هذا الجرد</div>';return}inv.items.forEach((item,index)=>{const row=document.createElement("div");row.className="inv-item";const main=document.createElement("div");main.className="inv-item-main";const name=document.createElement("div");name.className="inv-item-name";name.textContent=item.name;main.append(name);const meta=document.createElement("div");meta.className="inv-item-meta";meta.textContent=(item.code?"باركود: "+item.code+" | ":"")+"الكمية: "+item.qty+" "+item.unit+" | الصلاحية: "+item.expiry;main.append(meta);row.append(main);if(activeInventoryId===inv.id){const actions=document.createElement("div");actions.className="inv-row-actions";const edit=document.createElement("button");edit.className="inv-edit";edit.textContent="تعديل";edit.onclick=()=>editInventoryItem(inv.id,index);const del=document.createElement("button");del.className="inv-delete";del.textContent="حذف";del.onclick=()=>deleteInventoryItem(inv.id,index);actions.append(edit,del);row.append(actions)}list.append(row)})}
+function editInventoryItem(id,index){const inv=inventories.find(x=>x.id===id),item=inv?.items[index];if(!inv||!item)return;activeInventoryId=id;editingInventoryItemIndex=index;$("inventoryProductName").value=item.name;$("inventoryBarcode").value=item.code||"";$("inventoryUnit").value=item.unit||"قطعة";$("inventoryQty").value=item.qty;const [y,m,d]=item.expiry.split("-").map(Number);expiryWheelValues={year:y,month:m,day:d};renderExpiryWheels();$("addInventoryItemBtn").textContent="حفظ تعديل الصنف";setInventoryEditState(true);$("inventoryProductName").scrollIntoView({behavior:"smooth",block:"center"})}
+async function deleteInventoryItem(id,index){const inv=inventories.find(x=>x.id===id);if(!inv||activeInventoryId!==id)return;const item=inv.items[index];if(!await inventoryConfirm("حذف الصنف",`هل تريد حذف الصنف «${item.name}» من هذا الجرد؟`))return;inv.items.splice(index,1);inv.updatedAt=new Date().toISOString();if(saveInventories())renderInventoryItems(inv)}
+function finishCurrentInventory(){const inv=inventories.find(x=>x.id===activeInventoryId);if(!inv)return;if(editingInventoryItemIndex!==null){notify("احفظ تعديل الصنف أولًا");return}if(!inv.items.length&&!inv.closedAt){notify("أضف صنفًا واحدًا على الأقل قبل إنهاء الجرد");return}inv.closedAt=inv.closedAt||new Date().toISOString();inv.updatedAt=new Date().toISOString();if(!saveInventories())return;activeInventoryId=null;showInventory(inv.id);renderInventoryHistory();notify("تم حفظ الجرد بنجاح")}
+function renderInventoryHistory(){const list=$("inventoryHistoryList");if(!list)return;list.innerHTML="";if(!inventories.length){list.innerHTML='<div class="inv-empty">لا توجد جردات محفوظة حتى الآن</div>';return}inventories.forEach(inv=>{const row=document.createElement("div");row.className="inv-history-row";const info=document.createElement("div");info.className="inv-history-info";const name=document.createElement("div");name.className="inv-history-name";name.textContent=inv.client;info.append(name);const meta=document.createElement("div");meta.className="inv-history-meta";meta.textContent=formatInventoryDate(inv.createdAt)+" | "+inv.items.length+" صنف";info.append(meta);const status=document.createElement("span");status.className="inv-status";status.textContent=inv.closedAt?"منتهٍ":"مفتوح";info.append(status);const actions=document.createElement("div");actions.className="inv-row-actions";const open=document.createElement("button");open.className="inv-edit";open.textContent="فتح";open.onclick=()=>showInventory(inv.id);const del=document.createElement("button");del.className="inv-delete";del.textContent="حذف";del.onclick=()=>deleteInventory(inv.id);actions.append(open,del);row.append(info,actions);list.append(row)})}
+async function inventoryConfirm(title,message){$("inventoryConfirmTitle").textContent=title;$("inventoryConfirmMessage").textContent=message;$("inventoryConfirmDialog").classList.add("show");return new Promise(resolve=>{inventoryConfirmResolver=resolve})}
+function resolveInventoryConfirm(value){$("inventoryConfirmDialog").classList.remove("show");if(inventoryConfirmResolver){inventoryConfirmResolver(!!value);inventoryConfirmResolver=null}}
+async function deleteInventory(id){const inv=inventories.find(x=>x.id===id);if(!inv)return;if(!await inventoryConfirm("تأكيد حذف الجرد",`هل أنت متأكد من حذف جرد العميل «${inv.client}»؟ سيتم حذف هذا الجرد وأصنافه نهائيًا.`))return;inventories=inventories.filter(x=>x.id!==id);if(saveInventories()){if(viewingInventoryId===id)showInventoryStart();renderInventoryHistory();notify("تم حذف الجرد")}}
+function showInventoryExportPanel(){const panel=$("inventoryExportPanel");panel.classList.toggle("show");const select=$("inventoryExportClient");select.innerHTML='<option value="*">كل العملاء</option>';[...new Set(inventories.map(x=>x.client))].sort((a,b)=>a.localeCompare(b,"ar")).forEach(client=>{const o=document.createElement("option");o.value=client;o.textContent=client;select.append(o)})}
+function exportInventoriesSelection(){const client=$("inventoryExportClient").value,from=$("inventoryExportFrom").value,to=$("inventoryExportTo").value;const localDate=inv=>{const d=new Date(inv.createdAt);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};let selected=inventories.filter(inv=>(client==="*"||inv.client===client));if(from)selected=selected.filter(inv=>localDate(inv)>=from);if(to)selected=selected.filter(inv=>localDate(inv)<=to);const rows=[];selected.forEach(inv=>inv.items.forEach(item=>rows.push([inv.client,item.name,String(item.qty),item.unit,item.expiry])));if(!rows.length){notify("لا توجد بيانات جرد مطابقة للاختيار");return}downloadInventoryExcel(rows,"Inventory-"+(client==="*"?"All-Customers":safeFileName(client))+".xls");notify("تم تجهيز تقرير الجرد")}
+function exportCurrentInventory(){const inv=inventories.find(x=>x.id===viewingInventoryId);if(!inv||!inv.items.length){notify("لا توجد بيانات للتصدير");return}const rows=inv.items.map(x=>[inv.client,x.name,String(x.qty),x.unit,x.expiry]);downloadInventoryExcel(rows,"Inventory-"+safeFileName(inv.client)+".xls");notify("تم تجهيز تقرير الجرد")}
+function downloadInventoryExcel(rows,filename){const headers=["اسم العميل","اسم الصنف","الكمية","الوحدة","تاريخ الصلاحية"],head=headers.map(x=>"<th>"+escapeHTML(x)+"</th>").join(""),body=rows.map(row=>"<tr>"+row.map(v=>"<td>"+escapeHTML(v)+"</td>").join("")+"</tr>").join("");const html='<!doctype html><html><head><meta charset="UTF-8"><style>body{font-family:Arial,Tahoma,sans-serif}table{border-collapse:collapse;direction:rtl}th,td{border:1px solid #000;padding:9px 12px;font-size:12pt}th{font-weight:bold;text-align:center}td{vertical-align:middle}</style></head><body><table><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></body></html>';downloadExcelBlob(new Blob(["\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"}),filename)}
 function safeFileName(value){return String(value).replace(/[\\/:*?"<>|]/g,"-").slice(0,50)||"Customer"}
+$("inventoryNamesFile").addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=new Uint8Array(await file.arrayBuffer());const wb=XLSX.read(data,{type:"array"});const sheet=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});const names=rows.map(r=>String(r[0]??"").trim()).filter((v,i)=>v&&!(/^(اسم الصنف|الصنف|product|product name|name)$/i.test(v))&&i>=0);if(!names.length){notify("لم يتم العثور على أسماء أصناف في العمود الأول");return}let added=0;names.forEach(n=>{if(!inventoryProductNames.some(x=>x.toLowerCase()===n.toLowerCase())){inventoryProductNames.push(n);added++}});saveInventoryProductNames();notify("تم استيراد "+added+" اسم صنف إلى القائمة المحفوظة")}catch(e){console.error(e);notify("تعذر قراءة ملف Excel")}finally{event.target.value=""}});
 
 
 loadInventories();

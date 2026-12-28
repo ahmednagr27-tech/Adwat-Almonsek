@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "barcode-scanner-v3";
+const CACHE_NAME = "barcode-scanner-v4";
 const CACHE_PREFIX = "barcode-scanner-";
 
 const FILES_TO_CACHE = [
