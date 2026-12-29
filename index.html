@@ -7,7 +7,7 @@
 <link rel="manifest" href="./manifest.json">
 <title>أدوات المنسق</title>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
 *{box-sizing:border-box}
 /* منع تحديد النص وظهور قائمة النسخ عند الضغط المطوّل */
@@ -828,189 +828,47 @@ $("catalogFile").addEventListener("change",event=>{
  if(file)importCatalogFile(file);
 });
 
-/* إنشاء ملف Excel أبيض وأسود بحدود واضحة لكل الخلايا */
-function createStyledExcelBlob(headers,data,hasQuantity=false){
- const codeLengths=data.map(row=>String(row[0]??"").length);
- const maxCodeLength=Math.max(1,...codeLengths);
- const barcodeWidth=Math.max(150,Math.min(420,maxCodeLength*10+45));
- const nameWidth=320;
- const quantityWidth=115;
-
- const headerCells=headers.map(header=>
-  `<th>${escapeHTML(header)}</th>`
- ).join("");
-
- const bodyRows=data.map(row=>{
-  const barcode=escapeHTML(String(row[0]??""));
-  const name=escapeHTML(String(row[1]??""));
-  const quantity=hasQuantity?escapeHTML(String(row[2]??"")):"";
-
-  return `
-   <tr>
-    <td class="barcode-cell">${barcode}</td>
-    <td class="name-cell">${name}</td>
-    ${hasQuantity?`<td class="quantity-cell">${quantity}</td>`:""}
-   </tr>`;
- }).join("");
-
- const html=`
- <html>
- <head>
-  <meta charset="UTF-8">
-  <style>
-   body{
-    font-family:Arial,Tahoma,sans-serif;
-    padding:15px;
-    background:#FFFFFF;
-    color:#000000;
-   }
-   table{
-    border-collapse:collapse;
-    table-layout:fixed;
-    direction:rtl;
-    width:auto;
-    background:#FFFFFF;
-    mso-table-lspace:0pt;
-    mso-table-rspace:0pt;
-   }
-   th,td{
-    border:1px solid #000000;
-    border-top:1px solid #000000;
-    border-right:1px solid #000000;
-    border-bottom:1px solid #000000;
-    border-left:1px solid #000000;
-    padding:9px 12px;
-    min-height:32px;
-    vertical-align:middle;
-    font-family:Arial,Tahoma,sans-serif;
-    font-size:12pt;
-    color:#000000;
-    background-color:#FFFFFF;
-    mso-border-top-alt:solid #000000 1pt;
-    mso-border-right-alt:solid #000000 1pt;
-    mso-border-bottom-alt:solid #000000 1pt;
-    mso-border-left-alt:solid #000000 1pt;
-   }
-   th{
-    font-weight:bold;
-    text-align:center;
-    white-space:nowrap;
-    background-color:#FFFFFF;
-    color:#000000;
-   }
-   .barcode-cell{
-    width:${barcodeWidth}px;
-    text-align:center;
-    direction:ltr;
-    white-space:nowrap;
-    font-weight:normal;
-    color:#000000;
-    mso-number-format:"\\@";
-   }
-   .name-cell{
-    width:${nameWidth}px;
-    text-align:right;
-    white-space:normal;
-    word-wrap:break-word;
-    overflow-wrap:break-word;
-    color:#000000;
-   }
-   .quantity-cell{
-    width:${quantityWidth}px;
-    text-align:center;
-    white-space:nowrap;
-    font-weight:bold;
-    color:#000000;
-    mso-number-format:"0";
-   }
-  </style>
- </head>
- <body>
-  <table>
-   <colgroup>
-    <col style="width:${barcodeWidth}px">
-    <col style="width:${nameWidth}px">
-    ${hasQuantity?`<col style="width:${quantityWidth}px">`:""}
-   </colgroup>
-   <thead>
-    <tr>${headerCells}</tr>
-   </thead>
-   <tbody>
-    ${bodyRows}
-   </tbody>
-  </table>
- </body>
- </html>`;
-
- return new Blob(["\ufeff",html],{
-  type:"application/vnd.ms-excel;charset=utf-8"
- });
-}
-
-function downloadExcelBlob(blob,filename){
- const url=URL.createObjectURL(blob);
- const link=document.createElement("a");
- link.href=url;
- link.download=filename;
- document.body.appendChild(link);
- link.click();
- link.remove();
- setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-
-function downloadStyledExcel(headers,data,filename,hasQuantity=false){
- try{
-  const blob=createStyledExcelBlob(headers,data,hasQuantity);
-  downloadExcelBlob(blob,filename);
-  notify(t("exported"));
- }catch(error){
-  console.error("Excel export error:",error);
-  notify(t("dbBadFile"));
+/* إنشاء ملفات XLSX حقيقية مع تنسيق موحد وواضح لكل التقارير */
+function buildStyledWorkbook(headers, rows, widths=[]){
+ if(typeof XLSX==="undefined" || !XLSX.utils || !XLSX.writeFile) throw new Error("Excel library unavailable");
+ const aoa=[headers,...rows];
+ const ws=XLSX.utils.aoa_to_sheet(aoa);
+ const border={top:{style:"thin",color:{rgb:"1F2937"}},bottom:{style:"thin",color:{rgb:"1F2937"}},left:{style:"thin",color:{rgb:"1F2937"}},right:{style:"thin",color:{rgb:"1F2937"}}};
+ const range=XLSX.utils.decode_range(ws['!ref']||'A1:A1');
+ for(let R=range.s.r;R<=range.e.r;R++) for(let C=range.s.c;C<=range.e.c;C++){
+  const ref=XLSX.utils.encode_cell({r:R,c:C});
+  if(!ws[ref]) ws[ref]={t:'s',v:''};
+  ws[ref].s={
+   font:{name:"Arial",sz:R===0?13:12,bold:R===0,color:{rgb:R===0?"FFFFFF":"111827"}},
+   fill:{patternType:"solid",fgColor:{rgb:R===0?"17365D":(R%2===0?"F1F5F9":"FFFFFF")}},
+   alignment:{horizontal:R===0?"center":"right",vertical:"center",wrapText:true},
+   border
+  };
+  if(R>0 && /^(\d+)$/.test(String(ws[ref].v??'')) && C===0) ws[ref].z='@';
  }
+ ws['!cols']=headers.map((h,i)=>({wch:widths[i]||Math.max(14,Math.min(34,String(h).length+12))}));
+ ws['!rows']=[{hpt:28},...rows.map(()=>({hpt:24}))];
+ ws['!autofilter']={ref:XLSX.utils.encode_range(range)};
+ ws['!sheetViews']=[{rightToLeft:true,showGridLines:false}];
+ const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Report");
+ return wb;
 }
+function exportRealExcel(headers,rows,filename,widths=[]){
+ try{const wb=buildStyledWorkbook(headers,rows,widths);const safe=filename.toLowerCase().endsWith('.xlsx')?filename:filename.replace(/\.(xls|html?)$/i,'')+'.xlsx';XLSX.writeFile(wb,safe,{bookType:'xlsx',compression:true});notify("تم تصدير ملف Excel بصيغة XLSX بنجاح");}
+ catch(error){console.error("XLSX export error:",error);notify("تعذر إنشاء ملف Excel. تحقق من اتصال الإنترنت ثم أعد المحاولة");}
+}
+function downloadStyledExcel(headers,data,filename,hasQuantity=false){exportRealExcel(headers,data,filename.replace(/\.xls$/i,'.xlsx'),hasQuantity?[24,34,14]:[24,38]);}
 
 /* تصدير قاعدة الأصناف فقط */
 function exportCatalogExcel(){
- if(!productDatabase.size){
-  notify(t("dbEmpty"));
-  return;
- }
-
- const data=Array.from(
-  productDatabase,
-  ([code,name])=>[String(code),String(name)]
- );
-
- downloadStyledExcel(
-  [t("excelBarcode"),t("excelName")],
-  data,
-  "Shelf-Prices-Database.xls",
-  false
- );
+ if(!productDatabase.size){notify(t("dbEmpty"));return;}
+ const data=Array.from(productDatabase,([code,name])=>[String(code),String(name)]);
+ downloadStyledExcel([t("excelBarcode"),t("excelName")],data,"Adawat-AlMonaSsek-Database.xlsx",false);
 }
-
-/* تجهيز بيانات سجل الأكواد للتصدير */
-function getExcelRecordsData(){
- return records.map(record=>[
-  String(record.code),
-  String(productDatabase.get(record.code)||""),
-  String(record.qty)
- ]);
-}
-
-/* تصدير سجل الأكواد والكميات */
+function getExcelRecordsData(){return records.map(record=>[String(record.code),String(productDatabase.get(record.code)||""),String(record.qty)]);}
 function exportExcel(){
- if(!records.length){
-  notify(t("noData"));
-  return;
- }
-
- downloadStyledExcel(
-  [t("excelBarcode"),t("excelName"),t("excelQty")],
-  getExcelRecordsData(),
-  "Shelf-Prices.xls",
-  true
- );
+ if(!records.length){notify(t("noData"));return;}
+ downloadStyledExcel([t("excelBarcode"),t("excelName"),t("excelQty")],getExcelRecordsData(),"Adawat-AlMonaSsek.xlsx",true);
 }
 
 function toggleLanguage(){
@@ -1804,20 +1662,10 @@ async function inventoryConfirm(title,message){$("inventoryConfirmTitle").textCo
 function resolveInventoryConfirm(value){$("inventoryConfirmDialog").classList.remove("show");if(inventoryConfirmResolver){inventoryConfirmResolver(!!value);inventoryConfirmResolver=null}}
 async function deleteInventory(id){const inv=inventories.find(x=>x.id===id);if(!inv)return;if(!await inventoryConfirm("تأكيد حذف الجرد",`هل أنت متأكد من حذف جرد العميل «${inv.client}»؟ سيتم حذف هذا الجرد وأصنافه نهائيًا.`))return;inventories=inventories.filter(x=>x.id!==id);if(saveInventories()){if(viewingInventoryId===id)showInventoryStart();renderInventoryHistory();notify("تم حذف الجرد")}}
 function showInventoryExportPanel(){const panel=$("inventoryExportPanel");panel.classList.toggle("show");const select=$("inventoryExportClient");select.innerHTML='<option value="*">كل العملاء</option>';[...new Set(inventories.map(x=>x.client))].sort((a,b)=>a.localeCompare(b,"ar")).forEach(client=>{const o=document.createElement("option");o.value=client;o.textContent=client;select.append(o)})}
-function exportInventoriesSelection(){const client=$("inventoryExportClient").value,from=$("inventoryExportFrom").value,to=$("inventoryExportTo").value;const localDate=inv=>{const d=new Date(inv.createdAt);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};let selected=inventories.filter(inv=>(client==="*"||inv.client===client));if(from)selected=selected.filter(inv=>localDate(inv)>=from);if(to)selected=selected.filter(inv=>localDate(inv)<=to);const rows=[];selected.forEach(inv=>inv.items.forEach(item=>rows.push([inv.client,item.name,String(item.qty),item.unit,item.expiry])));if(!rows.length){notify("لا توجد بيانات جرد مطابقة للاختيار");return}downloadInventoryExcel(rows,"Inventory-"+(client==="*"?"All-Customers":safeFileName(client))+".xls");notify("تم تجهيز تقرير الجرد")}
-function exportCurrentInventory(){const inv=inventories.find(x=>x.id===viewingInventoryId);if(!inv||!inv.items.length){notify("لا توجد بيانات للتصدير");return}const rows=inv.items.map(x=>[inv.client,x.name,String(x.qty),x.unit,x.expiry]);downloadInventoryExcel(rows,"Inventory-"+safeFileName(inv.client)+".xls");notify("تم تجهيز تقرير الجرد")}
-function downloadFormattedTableExcel(headers,rows,filename){
- const head=headers.map(x=>"<th>"+escapeHTML(x)+"</th>").join("");
- const body=rows.map(row=>"<tr>"+row.map(v=>"<td>"+escapeHTML(v??"")+"</td>").join("")+"</tr>").join("");
- const html=`<!doctype html><html><head><meta charset="UTF-8"><style>
-body{font-family:Arial,Tahoma,sans-serif;padding:14px;background:#fff;color:#000}
-table{border-collapse:collapse;direction:rtl;width:100%;background:#fff}
-th,td{border:1.5px solid #000;padding:10px 13px;font-family:Arial,Tahoma,sans-serif;font-size:12pt;vertical-align:middle;color:#000;background:#fff}
-th{font-weight:bold;text-align:center;white-space:nowrap}td{text-align:right}
-tr{height:32px}</style></head><body><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></body></html>`;
- downloadExcelBlob(new Blob(["\ufeff",html],{type:"application/vnd.ms-excel;charset=utf-8"}),filename);
-}
-function downloadInventoryExcel(rows,filename){downloadFormattedTableExcel(["اسم العميل","اسم الصنف","الكمية","الوحدة","تاريخ الصلاحية"],rows,filename)}
+function exportInventoriesSelection(){const client=$("inventoryExportClient").value,from=$("inventoryExportFrom").value,to=$("inventoryExportTo").value;const localDate=inv=>{const d=new Date(inv.createdAt);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};let selected=inventories.filter(inv=>(client==="*"||inv.client===client));if(from)selected=selected.filter(inv=>localDate(inv)>=from);if(to)selected=selected.filter(inv=>localDate(inv)<=to);const rows=[];selected.forEach(inv=>inv.items.forEach(item=>rows.push([inv.client,item.name,String(item.qty),item.unit,item.expiry])));if(!rows.length){notify("لا توجد بيانات جرد مطابقة للاختيار");return}downloadInventoryExcel(rows,"Inventory-"+(client==="*"?"All-Customers":safeFileName(client))+".xlsx");notify("تم تجهيز تقرير الجرد")}
+function exportCurrentInventory(){const inv=inventories.find(x=>x.id===viewingInventoryId);if(!inv||!inv.items.length){notify("لا توجد بيانات للتصدير");return}const rows=inv.items.map(x=>[inv.client,x.name,String(x.qty),x.unit,x.expiry]);downloadInventoryExcel(rows,"Inventory-"+safeFileName(inv.client)+".xlsx");notify("تم تجهيز تقرير الجرد")}
+function downloadFormattedTableExcel(headers,rows,filename,widths=[]){exportRealExcel(headers,rows,filename.replace(/\.xls$/i,'.xlsx'),widths.length?widths:headers.map((h,i)=>i===0?24:28));}
+function downloadInventoryExcel(rows,filename){downloadFormattedTableExcel(["اسم العميل","اسم الصنف","الكمية","الوحدة","تاريخ الصلاحية"],rows,filename,[24,34,14,16,20]);}
 function safeFileName(value){return String(value).replace(/[\\/:*?"<>|]/g,"-").slice(0,50)||"Customer"}
 $("inventoryNamesFile").addEventListener("change",async event=>{const file=event.target.files?.[0];if(!file)return;try{const data=new Uint8Array(await file.arrayBuffer());const wb=XLSX.read(data,{type:"array"});const sheet=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});const names=rows.map(r=>String(r[0]??"").trim()).filter((v,i)=>v&&!(/^(اسم الصنف|الصنف|product|product name|name)$/i.test(v))&&i>=0);if(!names.length){notify("لم يتم العثور على أسماء أصناف في العمود الأول");return}let added=0;names.forEach(n=>{if(!inventoryProductNames.some(x=>x.toLowerCase()===n.toLowerCase())){inventoryProductNames.push(n);added++}});saveInventoryProductNames();loadPriceNames();notify("تم استيراد "+added+" اسم صنف إلى القائمة المحفوظة")}catch(e){console.error(e);notify("تعذر قراءة ملف Excel")}finally{event.target.value=""}});
 
@@ -1852,7 +1700,7 @@ function calculateArea(){
 ["areaTotal","areaCurrent","areaBase","areaPercent"].forEach(id=>$(id).addEventListener("input",calculateArea));
 ["areaTotalUnit","areaBaseUnit"].forEach(id=>$(id).addEventListener("change",calculateArea));
 $("mergeFiles").addEventListener("change",()=>{$("mergeFilesInfo").textContent=$("mergeFiles").files.length?"تم اختيار "+$("mergeFiles").files.length+" ملف(ات).":"لم يتم اختيار ملفات بعد."});
-async function mergeExcelFiles(){const files=Array.from($("mergeFiles").files||[]);if(!files.length){notify("اختر ملف Excel واحدًا على الأقل");return}if(typeof XLSX==="undefined"){notify("مكتبة Excel غير متاحة. تحقق من اتصال الإنترنت");return}try{const allRows=[];let headers=[];for(const file of files){const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});for(const sheetName of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:""});if(rows.length<1)continue;const sheetHeaders=rows[0].map((v,i)=>String(v??"").trim()||"عمود "+(i+1));sheetHeaders.forEach(h=>{if(!headers.includes(h))headers.push(h)});allRows.push({headers:sheetHeaders,rows:rows.slice(1)})}}if(!headers.length||!allRows.some(x=>x.rows.length)){notify("الملفات لا تحتوي على بيانات");return}const merged=[headers];let added=0;allRows.forEach(group=>group.rows.forEach(row=>{const normalized=Array(headers.length).fill("");group.headers.forEach((h,i)=>{normalized[headers.indexOf(h)]=row[i]??""});merged.push(normalized);added++}));downloadFormattedTableExcel(headers,merged.slice(1),"Merged-Excel-"+new Date().toISOString().slice(0,10)+".xls");notify("تم دمج "+files.length+" ملفًا في ملف Excel واحد بتنسيق واضح — "+added+" صف")}catch(e){console.error(e);notify("تعذر دمج الملفات. تأكد من سلامة ملفات Excel")}}
+async function mergeExcelFiles(){const files=Array.from($("mergeFiles").files||[]);if(!files.length){notify("اختر ملف Excel واحدًا على الأقل");return}if(typeof XLSX==="undefined"){notify("مكتبة Excel غير متاحة. تحقق من اتصال الإنترنت");return}try{const allRows=[];let headers=[];for(const file of files){const wb=XLSX.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});for(const sheetName of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:""});if(rows.length<1)continue;const sheetHeaders=rows[0].map((v,i)=>String(v??"").trim()||"عمود "+(i+1));sheetHeaders.forEach(h=>{if(!headers.includes(h))headers.push(h)});allRows.push({headers:sheetHeaders,rows:rows.slice(1)})}}if(!headers.length||!allRows.some(x=>x.rows.length)){notify("الملفات لا تحتوي على بيانات");return}const merged=[headers];let added=0;allRows.forEach(group=>group.rows.forEach(row=>{const normalized=Array(headers.length).fill("");group.headers.forEach((h,i)=>{normalized[headers.indexOf(h)]=row[i]??""});merged.push(normalized);added++}));downloadFormattedTableExcel(headers,merged.slice(1),"Merged-Excel-"+new Date().toISOString().slice(0,10)+".xlsx");notify("تم دمج "+files.length+" ملفًا في ملف Excel واحد بتنسيق واضح — "+added+" صف")}catch(e){console.error(e);notify("تعذر دمج الملفات. تأكد من سلامة ملفات Excel")}}
 function clearMergeFiles(){$("mergeFiles").value="";$ ("mergeFilesInfo").textContent="لم يتم اختيار ملفات بعد."}
 function getSavedProductNames(){return [...new Set([...(inventoryProductNames||[]),...(currentPriceItems||[]).map(x=>x.name)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"))}
 function renderSavedPicker(type){const input=$(type==="inventory"?"inventoryProductName":"priceProduct"),menu=$(type==="inventory"?"inventoryProductMenu":"priceProductMenu");if(!input||!menu)return;const query=input.value.trim().toLocaleLowerCase();const names=getSavedProductNames().filter(n=>!query||n.toLocaleLowerCase().includes(query));menu.innerHTML="";if(!names.length){const empty=document.createElement("div");empty.className="saved-picker-empty";empty.textContent=getSavedProductNames().length?"لا توجد نتائج مطابقة":"لا توجد أصناف محفوظة بعد";menu.append(empty);return}names.forEach(name=>{const option=document.createElement("div");option.className="saved-picker-option";option.textContent=name;option.onclick=()=>{input.value=name;menu.classList.remove("show");input.dispatchEvent(new Event("change",{bubbles:true}))};menu.append(option)})}
@@ -1861,7 +1709,7 @@ function loadPriceNames(){try{currentPriceItems=JSON.parse(localStorage.getItem(
 [ ["inventoryProductName","inventory"],["priceProduct","price"] ].forEach(([id,type])=>{const input=$(id);input.addEventListener("input",()=>{const menu=$(type==="inventory"?"inventoryProductMenu":"priceProductMenu");renderSavedPicker(type);menu.classList.add("show")});input.addEventListener("focus",()=>renderSavedPicker(type))});document.addEventListener("click",event=>{if(!event.target.closest(".saved-picker"))document.querySelectorAll(".saved-picker-menu.show").forEach(x=>x.classList.remove("show"))});
 function addPriceItem(){const client=$("priceClient").value.trim(),name=$("priceProduct").value.trim(),unit=$("priceUnit").value,price=Number($("priceValue").value);if(!client){notify("اكتب اسم العميل أولًا");$("priceClient").focus();return}if(!name){notify("اكتب أو اختر اسم الصنف");$("priceProduct").focus();return}if($("priceValue").value===""||!Number.isFinite(price)||price<0){notify("أدخل سعرًا صحيحًا");return}currentPriceItems.push({id:Date.now()+Math.random(),client,name,unit,price});try{localStorage.setItem(PRICE_HISTORY_KEY,JSON.stringify(currentPriceItems))}catch(e){notify("مساحة التخزين غير كافية");return}if(!inventoryProductNames.some(x=>x.toLowerCase()===name.toLowerCase())){inventoryProductNames.push(name);saveInventoryProductNames()}$("priceProduct").value="";$("priceValue").value="";loadPriceNames();renderPriceItems();notify("تمت إضافة سعر الصنف")}
 function renderPriceItems(){const list=$("priceItemsList");if(!list)return;list.innerHTML="";$("priceCount").textContent=currentPriceItems.length;if(!currentPriceItems.length){list.innerHTML='<div class="inv-empty">لم تتم إضافة أسعار بعد</div>';return}currentPriceItems.forEach((item,index)=>{const row=document.createElement("div");row.className="price-row";const main=document.createElement("div");main.className="price-row-main";const name=document.createElement("div");name.className="price-row-name";name.textContent=item.name;const meta=document.createElement("div");meta.className="price-row-meta";meta.textContent=item.client+" | "+item.price+" جنيه / "+item.unit;main.append(name,meta);const del=document.createElement("button");del.textContent="حذف";del.onclick=()=>{currentPriceItems.splice(index,1);localStorage.setItem(PRICE_HISTORY_KEY,JSON.stringify(currentPriceItems));renderPriceItems();loadPriceNames()};row.append(main,del);list.append(row)})}
-function exportPricesExcel(){if(!currentPriceItems.length){notify("لا توجد أسعار للتصدير");return}const rows=currentPriceItems.map(x=>[x.client,x.name,x.unit,String(x.price)]);downloadFormattedTableExcel(["اسم العميل","اسم الصنف","الوحدة","السعر"],rows,"Customer-Prices.xls");notify("تم تصدير ملف الأسعار بتنسيق واضح")}
+function exportPricesExcel(){if(!currentPriceItems.length){notify("لا توجد أسعار للتصدير");return}const rows=currentPriceItems.map(x=>[x.client,x.name,x.unit,String(x.price)]);downloadFormattedTableExcel(["اسم العميل","اسم الصنف","الوحدة","السعر"],rows,"Customer-Prices.xlsx");notify("تم تصدير ملف الأسعار بتنسيق واضح")}
 function clearPriceItems(){if(!currentPriceItems.length)return;if(!confirm("هل تريد مسح قائمة الأسعار الحالية بالكامل؟"))return;currentPriceItems=[];localStorage.setItem(PRICE_HISTORY_KEY,"[]");renderPriceItems();loadPriceNames()}
 
 loadInventories();
