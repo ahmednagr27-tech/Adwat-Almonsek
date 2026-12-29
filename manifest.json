@@ -3,13 +3,13 @@
   "background_color": "#101a30",
   "dir": "ltr",
   "display": "standalone",
-  "name": "Barcode Scanner",
+  "name": "أدوات المنسق",
   "orientation": "any",
   "scope": "/Barcode-Scanner/",
-  "short_name": "Barcode",
+  "short_name": "أدوات المنسق",
   "start_url": "/Barcode-Scanner/",
   "theme_color": "#101a30",
-  "description": "تطبيق عربي لمسح الباركود وإدارة الأصناف والكميات وتصدير البيانات إلى Excel.",
+  "description": "أدوات المنسق لإدارة الباركود والجرد والأسعار والمساحات وملفات Excel.",
   "id": "/Barcode-Scanner/",
   "icons": [
     {
