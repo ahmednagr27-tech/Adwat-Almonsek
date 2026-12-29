@@ -1630,7 +1630,8 @@ async function initializeApp(){
 
 
 function manualRefresh(){
- try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(r=>{if(r&&r.update)r.update().finally(()=>location.reload());else location.reload()}).catch(()=>location.reload())}else location.reload()}catch(e){location.reload()}
+ // إعادة عرض النسخة المحلية فقط؛ لا نطلب تحديث Service Worker من الإنترنت عند ضغط المستخدم.
+ location.reload();
 }
 let pullStartY=0;
 window.addEventListener("touchstart",e=>{if(e.touches&&e.touches.length===1)pullStartY=e.touches[0].clientY},{passive:true});
