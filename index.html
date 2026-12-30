@@ -410,12 +410,11 @@ h1{font-size:18px;margin:0}.subtitle{font-size:10px;color:var(--muted);margin-to
 <div class="dialog-overlay" id="excelExportDialog" onclick="dialogBackdrop(event,'excelExportDialog')">
  <div class="dialog-box" role="dialog" aria-modal="true">
   <div class="dialog-icon">📊</div><div class="dialog-title">تصدير ملف Excel</div>
-  <div class="dialog-message">اكتب اسم الملف، ثم اختر التحميل أو مشاركة ملف Excel نفسه.</div>
+  <div class="dialog-message">اكتب اسم الملف، ثم اضغط تحميل لحفظ ملف Excel.</div>
   <input id="excelExportName" type="text" class="search-box" style="margin:10px 0" placeholder="اسم الملف">
   <div class="dialog-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
    <button class="dialog-cancel" onclick="closeDialog('excelExportDialog')">إلغاء</button>
    <button class="dialog-confirm" onclick="downloadPendingExcel()">⬇ تحميل</button>
-   <button class="dialog-confirm" style="grid-column:1/-1;background:#087f73" onclick="sharePendingExcel()">مشاركة ملف Excel</button>
   </div>
  </div>
 </div>
