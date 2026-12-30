@@ -1,4 +1,4 @@
-const CACHE_NAME = "barcode-scanner-v13-offline";
+const CACHE_NAME = "barcode-scanner-v14-offline";
 const CACHE_PREFIX = "barcode-scanner-";
 
 // كل ملفات التطبيق الأساسية ومكتبتي Excel والباركود تُحمّل وتُخزّن أثناء التهيئة الأولى.
