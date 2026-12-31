@@ -1,13 +1,12 @@
-
 {
   "background_color": "#101a30",
   "dir": "ltr",
   "display": "standalone",
   "name": "أدوات المنسق",
   "orientation": "any",
-  "scope": "/Barcode-Scanner/",
+  "scope": "/Adwat-Almonsek/",
   "short_name": "أدوات المنسق",
-  "start_url": "/Barcode-Scanner/",
+  "start_url": "/Adwat-Almonsek/",
   "theme_color": "#101a30",
   "description": "أدوات المنسق لإدارة الباركود والجرد والأسعار والمساحات وملفات Excel.",
   "id": "/Barcode-Scanner/",
